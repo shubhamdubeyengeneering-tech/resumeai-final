@@ -1,39 +1,82 @@
-# ResumeAI 3.0
+# ResumeAI + InterviewMate — Unified AI Career Workspace
 
-AI Resume Analyzer + Career Workspace built with React/Vite and FastAPI.
+This project combines the ResumeAI career workspace and the InterviewMate AI practice app in one Vite + React frontend and one FastAPI backend.
 
-## Features
-- Resume-only validation with honest deterministic scoring
-- PDF/DOC/DOCX/RTF/ODT/TXT and common image resume extraction
-- OCR fallback for scanned resumes
-- Grounded Gemini AI feedback
-- Multilingual AI Career Chat and adaptive mock interviews (English/Hindi/Hinglish)
-- Voice input/output with voice preview and device-aware male/female preference fallback
-- Live jobs from multiple providers, resume matching and country/work-mode filters
-- Auto-saving settings + Neon theme
-- Optional Google OAuth, Gmail SMTP notifications and 24-hour digest worker
-- Optional website PIN lock after login
+## What's included
 
-## Backend
-```bash
-cd src/backend
-pip install -r ../../requirements.txt
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+- ResumeAI: resume analysis, career workspace, account authentication, jobs/applications, profile/settings, multilingual AI chat and adaptive mock interviews.
+- InterviewMate: interview question bank, voice-to-text practice, single-answer AI grading, coding arena/editor, revision queue and performance dashboard.
+- Shared AI backend: both resume analysis and InterviewMate grading use the same server-side Gemini API key. No Ollama install is required for InterviewMate.
+- Two integrated frontend entry points in one build: `/` (ResumeAI) and `/interviewmate.html` (InterviewMate). Each has navigation to the other.
+
+## Requirements
+
+- Node.js 20+ and npm
+- Python 3.10+
+- A Google Gemini API key
+
+## 1. Configure the API key
+
+Copy `.env.example` to `src/backend/.env` (or the project-root `.env`) and set your key:
+
+```env
+GEMINI_API_KEY=your_real_gemini_api_key
+RESUMEAI_GEMINI_MODEL=gemini-3.8-flash
+AUTH_SECRET_KEY=use_a_long_random_secret
 ```
 
-## Frontend
+Never paste the API key into frontend source code, commit it to Git, or share it publicly. The backend reads the key from the environment and never returns it from health endpoints.
+
+## 2. Install frontend dependencies
+
+From this project directory:
+
 ```bash
 npm install
+```
+
+## 3. Install and start the backend
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cd src/backend
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The API runs at `http://127.0.0.1:8000`. Check `http://127.0.0.1:8000/ai-health` to confirm the Gemini key is configured, then use `POST /ai-health/test` to send a real test request.
+
+## 4. Start the frontend
+
+In a second terminal, from the project root:
+
+```bash
 npm run dev
 ```
 
-Create `.env` from `.env.example` for the backend. Never commit real API keys or passwords.
+Open the Vite URL (normally `http://localhost:5173`). Choose **InterviewMate** in the navigation to open the InterviewMate tools. Use its **ResumeAI** button to return.
 
-### OCR note
-Image/scanned-PDF OCR requires the Tesseract executable to be installed on the machine/container.
+## 5. Production build
 
-### Google login
-Google OAuth is optional. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` and `RESUMEAI_FRONTEND_URL` after creating an OAuth Web Application in Google Cloud.
+```bash
+npm run build
+npm run preview
+```
 
-### Job coverage
-Remotive and Arbeitnow are used without an API key. Adzuna can be enabled with `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` for broader country coverage.
+The build contains both frontend entry points and can be deployed as one static frontend with the FastAPI backend deployed separately. Configure `VITE_API_URL` to the deployed backend URL when hosting the frontend on a different origin.
+
+## Important notes
+
+- API keys belong only in backend environment variables. Do not put `GEMINI_API_KEY` in a `VITE_` variable.
+- Browser speech recognition requires microphone permission and supported browser features (Chrome/Edge recommended).
+- The InterviewMate coding editor is included, but code execution remains disabled for safety. Use an isolated Judge0/Piston-style sandbox if code execution is needed.
+- InterviewMate's practice history is stored in that browser's local storage. ResumeAI account-backed features continue to use the existing backend database.
+- Google OAuth, SMTP notifications, and Adzuna jobs remain optional and need their own environment variables.
+
+## Resume-based coding challenges
+
+Open **InterviewMate → Coding Arena**, upload a PDF, DOCX, TXT, RTF or ODT resume, and the Gemini backend will generate three coding challenges grounded in the technologies and projects actually mentioned in the resume. Each challenge includes its resume evidence, problem statement, examples, constraints, hint, expected approach, time/space complexity, and complete Python and JavaScript reference solutions. Use **Show solution** to load the reference code into the editor. Code execution is intentionally not enabled until an isolated sandbox runner is configured.
+
+The feature uses `POST /api/interviewmate/coding-from-resume` and the same server-side `GEMINI_API_KEY` as the rest of ResumeAI.
